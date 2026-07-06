@@ -1,0 +1,24 @@
+using DbReplicationService.DataAccess.MSSQL.Data;
+using DbReplicationService.DataAccess.MSSQL.Repositories;
+using DbReplicationService.DataAccess.PostgreSQL.Data;
+using DbReplicationService.DataAccess.PostgreSQL.Repositories;
+using DbReplicationService.Domain.Repositories;
+using DbReplicationService.Worker;
+
+var builder = Host.CreateApplicationBuilder(args);
+
+var mssqlConnectionString = builder.Configuration.GetConnectionString("MssqlTestDb")
+    ?? throw new InvalidOperationException("Connection string 'MssqlTestDb' is required");
+builder.Services.AddSingleton(new DbConnectionFactory(mssqlConnectionString));
+builder.Services.AddSingleton<ICommandRepository, CommandRepository>();
+
+var pgConnectionString = builder.Configuration.GetConnectionString("PostgresTestDb")
+    ?? throw new InvalidOperationException("Connection string 'PostgresTestDb' is required");
+builder.Services.AddSingleton(new PostgresConnectionFactory(pgConnectionString));
+builder.Services.AddSingleton<ITargetCommandRepository, TargetCommandRepository>();
+
+builder.Services.AddWindowsService(options => options.ServiceName = "DbReplicationService");
+builder.Services.AddHostedService<Worker>();
+
+var host = builder.Build();
+host.Run();
