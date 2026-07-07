@@ -11,9 +11,9 @@ namespace DbReplicationService.DataAccess.MSSQL.Repositories
 {
     public class CommandRepository : ICommandRepository
     {
-        private readonly DbConnectionFactory _connectionFactory;
+        private readonly MssqlConnectionFactory _connectionFactory;
 
-        public CommandRepository(DbConnectionFactory connectionFactory)
+        public CommandRepository(MssqlConnectionFactory connectionFactory)
         {
             _connectionFactory = connectionFactory;
         }

@@ -9,7 +9,7 @@ var builder = Host.CreateApplicationBuilder(args);
 
 var mssqlConnectionString = builder.Configuration.GetConnectionString("MssqlTestDb")
     ?? throw new InvalidOperationException("Connection string 'MssqlTestDb' is required");
-builder.Services.AddSingleton(new DbConnectionFactory(mssqlConnectionString));
+builder.Services.AddSingleton(new MssqlConnectionFactory(mssqlConnectionString));
 builder.Services.AddSingleton<ICommandRepository, CommandRepository>();
 
 var pgConnectionString = builder.Configuration.GetConnectionString("PostgresTestDb")

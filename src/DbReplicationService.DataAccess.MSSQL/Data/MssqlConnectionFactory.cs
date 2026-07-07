@@ -3,11 +3,11 @@ using Microsoft.Data.SqlClient;
 
 namespace DbReplicationService.DataAccess.MSSQL.Data
 {
-    public class DbConnectionFactory
+    public class MssqlConnectionFactory
     {
         private readonly string _connectionString;
 
-        public DbConnectionFactory(string connectionString)
+        public MssqlConnectionFactory(string connectionString)
         {
             _connectionString = connectionString;
         }
