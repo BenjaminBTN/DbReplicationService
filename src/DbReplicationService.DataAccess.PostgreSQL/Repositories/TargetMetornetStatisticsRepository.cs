@@ -14,6 +14,38 @@ public class TargetMetornetStatisticsRepository : ITargetMetornetStatisticsRepos
         _connectionFactory = connectionFactory;
     }
 
+    public async Task EnsureTableExistsAsync(CancellationToken ct = default)
+    {
+        const string checkSql = @"
+            SELECT EXISTS (
+                SELECT FROM information_schema.tables
+                WHERE table_schema = 'public' AND table_name = 'Metornet_Statistics'
+            )";
+
+        await using var connection = await _connectionFactory.CreateConnectionAsync();
+        await using var checkCmd = new NpgsqlCommand(checkSql, connection);
+
+        var exists = (bool)(await checkCmd.ExecuteScalarAsync(ct) ?? false);
+        if (exists)
+            return;
+
+        const string createSql = @"
+            CREATE TABLE Metornet_Statistics (
+                REC_NO integer PRIMARY KEY,
+                NAME character varying(50),
+                ADDRESS integer,
+                PAX integer,
+                ALARMS integer,
+                TIME_OF_EVENT timestamp,
+                STATUS_CODE integer,
+                RND_ALARMS integer,
+                METOR_ID integer
+            )";
+
+        await using var createCmd = new NpgsqlCommand(createSql, connection);
+        await createCmd.ExecuteNonQueryAsync(ct);
+    }
+
     public async Task<int?> GetMaxRecNoAsync(CancellationToken ct = default)
     {
         const string sql = "SELECT MAX(REC_NO) FROM Metornet_Statistics";

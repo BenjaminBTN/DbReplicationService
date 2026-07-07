@@ -23,6 +23,9 @@ public class Worker : BackgroundService
     {
         _logger.LogInformation("Replication service started");
 
+        await _target.EnsureTableExistsAsync(stoppingToken);
+        _logger.LogInformation("Target table checked");
+
         var lastRecNo = await GetStartingRecNoAsync(stoppingToken);
         _logger.LogInformation("Starting replication from REC_NO={LastRecNo}", lastRecNo);
 
