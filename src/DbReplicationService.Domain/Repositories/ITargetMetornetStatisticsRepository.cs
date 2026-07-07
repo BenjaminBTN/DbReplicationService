@@ -10,5 +10,5 @@ public interface ITargetMetornetStatisticsRepository
     Task EnsureTableExistsAsync(CancellationToken ct = default);
     Task<int?> GetMaxRecNoAsync(CancellationToken ct = default);
     Task<IUnitOfWork> CreateUnitOfWorkAsync(CancellationToken ct = default);
-    Task InsertAsync(MetornetStatistics record, IUnitOfWork uow, CancellationToken ct = default);
+    Task<int> InsertAsync(MetornetStatistics record, IUnitOfWork uow, CancellationToken ct = default);
 }

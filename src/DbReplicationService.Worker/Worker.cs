@@ -66,16 +66,25 @@ public class Worker : BackgroundService
         await using var uow = await _target.CreateUnitOfWorkAsync(ct);
 
         var maxRecNo = lastRecNo;
+        var insertedCount = 0;
         foreach (var record in records)
         {
-            await _target.InsertAsync(record, uow, ct);
-            if (record.RecNo > maxRecNo)
-                maxRecNo = record.RecNo;
+            var rows = await _target.InsertAsync(record, uow, ct);
+            if (rows > 0)
+            {
+                insertedCount++;
+                if (record.RecNo > maxRecNo)
+                    maxRecNo = record.RecNo;
+            }
         }
 
         await uow.CommitAsync(ct);
 
-        _logger.LogInformation("Replicated up to REC_NO={LastRecNo}", maxRecNo);
+        if (insertedCount > 0)
+        {
+            _logger.LogInformation("Replicated {InsertedCount} record(s) up to REC_NO={LastRecNo}",
+                insertedCount, maxRecNo);
+        }
         return maxRecNo;
     }
 }

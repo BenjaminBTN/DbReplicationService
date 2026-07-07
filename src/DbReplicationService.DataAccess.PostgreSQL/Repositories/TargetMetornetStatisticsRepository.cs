@@ -67,7 +67,7 @@ public class TargetMetornetStatisticsRepository : ITargetMetornetStatisticsRepos
         return new UnitOfWork(connection, transaction);
     }
 
-    public async Task InsertAsync(MetornetStatistics record, IUnitOfWork uow, CancellationToken ct = default)
+    public async Task<int> InsertAsync(MetornetStatistics record, IUnitOfWork uow, CancellationToken ct = default)
     {
         const string sql = @"
                 INSERT INTO Metornet_Statistics (
@@ -92,6 +92,6 @@ public class TargetMetornetStatisticsRepository : ITargetMetornetStatisticsRepos
         cmd.Parameters.AddWithValue("@RND_ALARMS", (object?)record.RndAlarms ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@METOR_ID", (object?)record.MetorId ?? DBNull.Value);
 
-        await cmd.ExecuteNonQueryAsync(ct);
+        return await cmd.ExecuteNonQueryAsync(ct);
     }
 }
