@@ -29,15 +29,11 @@ public class Worker : BackgroundService
         var lastRecNo = await GetStartingRecNoAsync(stoppingToken);
         _logger.LogInformation("Starting replication from REC_NO={LastRecNo}", lastRecNo);
 
-        await SyncBatchAsync(lastRecNo, stoppingToken);
-
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                var maxRecNo = await SyncBatchAsync(lastRecNo, stoppingToken);
-                if (maxRecNo > lastRecNo)
-                    lastRecNo = maxRecNo;
+                lastRecNo = await SyncBatchAsync(lastRecNo, stoppingToken);
             }
             catch (OperationCanceledException)
             {
@@ -67,15 +63,19 @@ public class Worker : BackgroundService
         _logger.LogInformation("Replicating {Count} record(s) from REC_NO > {LastRecNo}",
             records.Count, lastRecNo);
 
+        await using var uow = await _target.CreateUnitOfWorkAsync(ct);
+
         var maxRecNo = lastRecNo;
         foreach (var record in records)
         {
-            await _target.InsertAsync(record, ct);
+            await _target.InsertAsync(record, uow, ct);
             if (record.RecNo > maxRecNo)
                 maxRecNo = record.RecNo;
         }
 
-        _logger.LogInformation("Replicated up to REC_NO={MaxRecNo}", maxRecNo);
+        await uow.CommitAsync(ct);
+
+        _logger.LogInformation("Replicated up to REC_NO={LastRecNo}", maxRecNo);
         return maxRecNo;
     }
 }
