@@ -4,8 +4,8 @@ using DbReplicationService.Domain.Entities;
 
 namespace DbReplicationService.Domain.Repositories
 {
-    public interface ITargetCommandRepository
+    public interface ITargetMetornetStatisticsRepository
     {
-        Task InsertAsync(Command command, CancellationToken ct = default);
+        Task InsertAsync(MetornetStatistics record, CancellationToken ct = default);
     }
 }

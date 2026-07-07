@@ -10,12 +10,12 @@ var builder = Host.CreateApplicationBuilder(args);
 var mssqlConnectionString = builder.Configuration.GetConnectionString("MssqlTestDb")
     ?? throw new InvalidOperationException("Connection string 'MssqlTestDb' is required");
 builder.Services.AddSingleton(new MssqlConnectionFactory(mssqlConnectionString));
-builder.Services.AddSingleton<ICommandRepository, CommandRepository>();
+builder.Services.AddSingleton<IMetornetStatisticsRepository, MetornetStatisticsRepository>();
 
 var pgConnectionString = builder.Configuration.GetConnectionString("PostgresTestDb")
     ?? throw new InvalidOperationException("Connection string 'PostgresTestDb' is required");
 builder.Services.AddSingleton(new PostgresConnectionFactory(pgConnectionString));
-builder.Services.AddSingleton<ITargetCommandRepository, TargetCommandRepository>();
+builder.Services.AddSingleton<ITargetMetornetStatisticsRepository, TargetMetornetStatisticsRepository>();
 
 builder.Services.AddWindowsService(options => options.ServiceName = "DbReplicationService");
 builder.Services.AddHostedService<Worker>();
