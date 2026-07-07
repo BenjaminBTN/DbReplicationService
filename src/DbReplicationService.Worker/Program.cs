@@ -10,7 +10,7 @@ var builder = Host.CreateApplicationBuilder(args);
 var mssqlConnectionString = builder.Configuration.GetConnectionString("MssqlTestDb")
     ?? throw new InvalidOperationException("Connection string 'MssqlTestDb' is required");
 builder.Services.AddSingleton(new MssqlConnectionFactory(mssqlConnectionString));
-builder.Services.AddSingleton<IMetornetStatisticsRepository, MetornetStatisticsRepository>();
+builder.Services.AddSingleton<ISourceMetornetStatisticsRepository, SourceMetornetStatisticsRepository>();
 
 var pgConnectionString = builder.Configuration.GetConnectionString("PostgresTestDb")
     ?? throw new InvalidOperationException("Connection string 'PostgresTestDb' is required");

@@ -5,11 +5,11 @@ using Microsoft.Data.SqlClient;
 
 namespace DbReplicationService.DataAccess.MSSQL.Repositories;
 
-public class MetornetStatisticsRepository : IMetornetStatisticsRepository
+public class SourceMetornetStatisticsRepository : ISourceMetornetStatisticsRepository
 {
     private readonly MssqlConnectionFactory _connectionFactory;
 
-    public MetornetStatisticsRepository(MssqlConnectionFactory connectionFactory)
+    public SourceMetornetStatisticsRepository(MssqlConnectionFactory connectionFactory)
     {
         _connectionFactory = connectionFactory;
     }

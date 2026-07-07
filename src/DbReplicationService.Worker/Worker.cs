@@ -4,13 +4,13 @@ namespace DbReplicationService.Worker;
 
 public class Worker : BackgroundService
 {
-    private readonly IMetornetStatisticsRepository _source;
+    private readonly ISourceMetornetStatisticsRepository _source;
     private readonly ITargetMetornetStatisticsRepository _target;
     private readonly ILogger<Worker> _logger;
     private const int PollingIntervalMs = 5000;
 
     public Worker(
-        IMetornetStatisticsRepository source,
+        ISourceMetornetStatisticsRepository source,
         ITargetMetornetStatisticsRepository target,
         ILogger<Worker> logger)
     {
@@ -21,13 +21,13 @@ public class Worker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("Replication service started");
+        _logger.LogInformation("Replication service started.");
 
         await _target.EnsureTableExistsAsync(stoppingToken);
-        _logger.LogInformation("Target table checked");
+        _logger.LogInformation("Target table checked.");
 
         var lastRecNo = await GetStartingRecNoAsync(stoppingToken);
-        _logger.LogInformation("Starting replication from REC_NO={LastRecNo}", lastRecNo);
+        _logger.LogInformation("Starting replication from REC_NO={LastRecNo}.", lastRecNo);
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -41,7 +41,7 @@ public class Worker : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Replication cycle failed");
+                _logger.LogError(ex, "Replication cycle failed.");
             }
 
             await Task.Delay(PollingIntervalMs, stoppingToken);
@@ -60,7 +60,7 @@ public class Worker : BackgroundService
         if (records.Count == 0)
             return lastRecNo;
 
-        _logger.LogInformation("Replicating {Count} record(s) from REC_NO > {LastRecNo}",
+        _logger.LogInformation("Replicating {Count} record(s) from REC_NO > {LastRecNo}.",
             records.Count, lastRecNo);
 
         await using var uow = await _target.CreateUnitOfWorkAsync(ct);
@@ -82,7 +82,7 @@ public class Worker : BackgroundService
 
         if (insertedCount > 0)
         {
-            _logger.LogInformation("Replicated {InsertedCount} record(s) up to REC_NO={LastRecNo}",
+            _logger.LogInformation("Replicated {InsertedCount} record(s) up to REC_NO={LastRecNo}.",
                 insertedCount, maxRecNo);
         }
         return maxRecNo;
