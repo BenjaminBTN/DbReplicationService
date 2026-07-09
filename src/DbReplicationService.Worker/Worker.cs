@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using Microsoft.Extensions.Configuration;
 using DbReplicationService.Domain.Repositories;
 
 namespace DbReplicationService.Worker;
@@ -7,16 +9,21 @@ public class Worker : BackgroundService
     private readonly ISourceMetornetStatisticsRepository _source;
     private readonly ITargetMetornetStatisticsRepository _target;
     private readonly ILogger<Worker> _logger;
-    private const int PollingIntervalMs = 5000;
+    private readonly int _pollingIntervalMs;
+    private readonly int _batchSizeLimit;
+    private int _recoveryLimit;
 
     public Worker(
         ISourceMetornetStatisticsRepository source,
         ITargetMetornetStatisticsRepository target,
+        IConfiguration configuration,
         ILogger<Worker> logger)
     {
         _source = source;
         _target = target;
         _logger = logger;
+        _pollingIntervalMs = configuration.GetValue("Replication:PollingIntervalMs", 5000);
+        _batchSizeLimit = configuration.GetValue("Replication:BatchSizeLimit", 0);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -34,6 +41,11 @@ public class Worker : BackgroundService
             try
             {
                 lastRecNo = await SyncBatchAsync(lastRecNo, stoppingToken);
+                if (_recoveryLimit > 0)
+                {
+                    _recoveryLimit = 0;
+                    _logger.LogInformation("Recovery mode disabled.");
+                }
             }
             catch (OperationCanceledException)
             {
@@ -42,9 +54,14 @@ public class Worker : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Replication cycle failed.");
+                if (_batchSizeLimit > 0)
+                {
+                    _recoveryLimit = _batchSizeLimit;
+                    _logger.LogInformation("Recovery mode enabled, batch limited to {Limit} records.", _recoveryLimit);
+                }
             }
 
-            await Task.Delay(PollingIntervalMs, stoppingToken);
+            await Task.Delay(_pollingIntervalMs, stoppingToken);
         }
     }
 
@@ -57,16 +74,24 @@ public class Worker : BackgroundService
     private async Task<int> SyncBatchAsync(int lastRecNo, CancellationToken ct)
     {
         var records = await _source.GetNewSinceRecNoAsync(lastRecNo, ct);
-        if (records.Count == 0)
+        var totalCount = records.Count;
+
+        if (totalCount == 0)
             return lastRecNo;
 
         _logger.LogInformation("Replicating {Count} record(s) from REC_NO > {LastRecNo}.",
-            records.Count, lastRecNo);
+            totalCount, lastRecNo);
+
+        if (_recoveryLimit > 0)
+            records = records.Take(_recoveryLimit).ToList();
+
+        var sw = Stopwatch.StartNew();
 
         await using var uow = await _target.CreateUnitOfWorkAsync(ct);
 
         var maxRecNo = lastRecNo;
         var insertedCount = 0;
+
         foreach (var record in records)
         {
             var rows = await _target.InsertAsync(record, uow, ct);
@@ -80,11 +105,15 @@ public class Worker : BackgroundService
 
         await uow.CommitAsync(ct);
 
+        sw.Stop();
+
         if (insertedCount > 0)
         {
-            _logger.LogInformation("Replicated {InsertedCount} record(s) up to REC_NO={LastRecNo}.",
-                insertedCount, maxRecNo);
+            _logger.LogInformation(
+                "Replicated {InsertedCount}/{TotalCount} record(s) up to REC_NO={LastRecNo} in {ElapsedMs}ms.",
+                insertedCount, totalCount, maxRecNo, sw.ElapsedMilliseconds);
         }
+
         return maxRecNo;
     }
 }
