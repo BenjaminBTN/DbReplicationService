@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Microsoft.Extensions.Configuration;
 using DbReplicationService.Domain.Repositories;
 
 namespace DbReplicationService.Worker;
@@ -34,7 +33,7 @@ public class Worker : BackgroundService
         _logger.LogInformation("Target table checked.");
 
         var lastRecNo = await GetStartingRecNoAsync(stoppingToken);
-        _logger.LogInformation("Starting replication from REC_NO={LastRecNo}.", lastRecNo);
+        _logger.LogInformation("Starting replication from next one after REC_NO={LastRecNo}.", lastRecNo);
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -68,7 +67,12 @@ public class Worker : BackgroundService
     private async Task<int> GetStartingRecNoAsync(CancellationToken ct)
     {
         var maxInTarget = await _target.GetMaxRecNoAsync(ct);
-        return maxInTarget ?? 0;
+        if (maxInTarget.HasValue)
+            return maxInTarget.Value;
+
+        var maxInSource = await _source.GetMaxRecNoAsync(ct);
+        _logger.LogInformation("Target table is empty, starting from source table max REC_NO={RecNo}.", maxInSource);
+        return maxInSource ?? 0;
     }
 
     private async Task<int> SyncBatchAsync(int lastRecNo, CancellationToken ct)

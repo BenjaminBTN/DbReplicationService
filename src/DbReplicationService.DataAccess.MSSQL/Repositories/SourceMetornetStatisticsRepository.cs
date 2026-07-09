@@ -46,6 +46,17 @@ public class SourceMetornetStatisticsRepository : ISourceMetornetStatisticsRepos
         return await ReadRecordsAsync(reader, ct);
     }
 
+    public async Task<int?> GetMaxRecNoAsync(CancellationToken ct = default)
+    {
+        const string sql = "SELECT MAX(REC_NO) FROM Metornet_Statistics";
+
+        await using var connection = await _connectionFactory.CreateConnectionAsync();
+        await using var cmd = new SqlCommand(sql, connection);
+
+        var result = await cmd.ExecuteScalarAsync(ct);
+        return result == DBNull.Value ? null : (int?)result;
+    }
+
     private static async Task<IReadOnlyList<MetornetStatistics>> ReadRecordsAsync(SqlDataReader reader, CancellationToken ct)
     {
         var result = new List<MetornetStatistics>();

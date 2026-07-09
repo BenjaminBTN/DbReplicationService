@@ -1,6 +1,3 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using DbReplicationService.DataAccess.PostgreSQL.Data;
 using DbReplicationService.Domain.Entities;
 using DbReplicationService.Domain.Repositories;
