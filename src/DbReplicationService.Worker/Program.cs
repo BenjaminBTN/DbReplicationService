@@ -4,21 +4,45 @@ using DbReplicationService.DataAccess.PostgreSQL.Data;
 using DbReplicationService.DataAccess.PostgreSQL.Repositories;
 using DbReplicationService.Domain.Repositories;
 using DbReplicationService.Worker;
+using Serilog;
 
-var builder = Host.CreateApplicationBuilder(args);
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
+    .WriteTo.Console()
+    .WriteTo.File(
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "DbReplicationService", "logs", "log-.log"),
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: 30)
+    .CreateLogger();
 
-var mssqlConnectionString = builder.Configuration.GetConnectionString("MssqlTestDb")
-    ?? throw new InvalidOperationException("Connection string 'MssqlTestDb' is required");
-builder.Services.AddSingleton(new MssqlConnectionFactory(mssqlConnectionString));
-builder.Services.AddSingleton<ISourceMetornetStatisticsRepository, SourceMetornetStatisticsRepository>();
+try
+{
+    var builder = Host.CreateApplicationBuilder(args);
+    builder.Logging.ClearProviders();
+    builder.Logging.AddSerilog();
 
-var pgConnectionString = builder.Configuration.GetConnectionString("PostgresTestDb")
-    ?? throw new InvalidOperationException("Connection string 'PostgresTestDb' is required");
-builder.Services.AddSingleton(new PostgresConnectionFactory(pgConnectionString));
-builder.Services.AddSingleton<ITargetMetornetStatisticsRepository, TargetMetornetStatisticsRepository>();
+    var mssqlConnectionString = builder.Configuration.GetConnectionString("MssqlTestDb")
+        ?? throw new InvalidOperationException("Connection string 'MssqlTestDb' is required");
+    builder.Services.AddSingleton(new MssqlConnectionFactory(mssqlConnectionString));
+    builder.Services.AddSingleton<ISourceMetornetStatisticsRepository, SourceMetornetStatisticsRepository>();
 
-builder.Services.AddWindowsService(options => options.ServiceName = "DbReplicationService");
-builder.Services.AddHostedService<Worker>();
+    var pgConnectionString = builder.Configuration.GetConnectionString("PostgresTestDb")
+        ?? throw new InvalidOperationException("Connection string 'PostgresTestDb' is required");
+    builder.Services.AddSingleton(new PostgresConnectionFactory(pgConnectionString));
+    builder.Services.AddSingleton<ITargetMetornetStatisticsRepository, TargetMetornetStatisticsRepository>();
 
-var host = builder.Build();
-host.Run();
+    builder.Services.AddWindowsService(options => options.ServiceName = "DbReplicationService");
+    builder.Services.AddHostedService<Worker>();
+
+    var host = builder.Build();
+    host.Run();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Application terminated unexpectedly");
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}
