@@ -18,10 +18,11 @@ public class Worker : BackgroundService
         IConfiguration configuration,
         ILogger<Worker> logger)
     {
-        _source = source;
-        _target = target;
-        _logger = logger;
-        _pollingIntervalMs = configuration.GetValue("Replication:PollingIntervalMs", 5000);
+        _source = source ?? throw new ArgumentNullException(nameof(source));
+        _target = target ?? throw new ArgumentNullException(nameof(target));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _pollingIntervalMs = (configuration ?? throw new ArgumentNullException(nameof(configuration)))
+            .GetValue("Replication:PollingIntervalMs", 5000);
         _batchSizeLimit = configuration.GetValue("Replication:BatchSizeLimit", 0);
     }
 
@@ -64,7 +65,7 @@ public class Worker : BackgroundService
         }
     }
 
-    private async Task<int> GetStartingRecNoAsync(CancellationToken ct)
+    internal async Task<int> GetStartingRecNoAsync(CancellationToken ct)
     {
         var maxInTarget = await _target.GetMaxRecNoAsync(ct);
         if (maxInTarget.HasValue)
@@ -75,7 +76,7 @@ public class Worker : BackgroundService
         return maxInSource ?? 0;
     }
 
-    private async Task<int> SyncBatchAsync(int lastRecNo, CancellationToken ct)
+    internal async Task<int> SyncBatchAsync(int lastRecNo, CancellationToken ct)
     {
         var records = await _source.GetNewSinceRecNoAsync(lastRecNo, ct);
         var totalCount = records.Count;
