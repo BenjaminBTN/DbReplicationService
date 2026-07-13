@@ -9,16 +9,23 @@ using Serilog;
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
     .WriteTo.Console()
-    .WriteTo.File(
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            "DbReplicationService", "logs", "log-.log"),
-        rollingInterval: RollingInterval.Day,
-        retainedFileCountLimit: 30)
     .CreateLogger();
 
 try
 {
     var builder = Host.CreateApplicationBuilder(args);
+    var maxLogFileCount = builder.Configuration.GetValue("Serilog:MaxLogFileCount", 30);
+
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console()
+        .WriteTo.File(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "DbReplicationService", "logs", "log-.log"),
+            rollingInterval: RollingInterval.Day,
+            retainedFileCountLimit: maxLogFileCount)
+        .CreateLogger();
+
     builder.Logging.ClearProviders();
     builder.Logging.AddSerilog();
 
